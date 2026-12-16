@@ -1,4 +1,10 @@
 import type { Timestamp } from "firebase-admin/firestore";
+import type { Pagination } from "../utils/sendResponse.js";
+
+export interface GetMessagesResult {
+  messages: MessageResponse[];
+  pagination: Pagination;
+}
 
 export interface MessageDocument {
   senderId: string;
@@ -21,4 +27,18 @@ export interface MessageResponse {
 export interface ChatAccessRow {
   chat_exists: boolean;
   is_member: boolean;
+}
+
+
+export interface ReadReceiptDocument {
+  userId: string;
+  readAt: Timestamp;
+}
+
+export interface ReadReceiptResponse {
+  chatId: string;
+  messageId: string;
+  userId: string;
+  readAt: string;
+  alreadyRead: boolean;
 }

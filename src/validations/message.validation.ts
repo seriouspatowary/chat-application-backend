@@ -23,3 +23,44 @@ export type ChatParams = z.infer<
 export type SendMessageInput = z.infer<
   typeof sendMessageSchema
 >;
+
+export const getMessagesQuerySchema = z
+  .object({
+    limit: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .default(50),
+
+    cursor: z
+      .string()
+      .regex(/^[a-zA-Z0-9]{20}$/, "Invalid message cursor")
+      .optional(),
+  })
+  .strict();
+
+export type GetMessagesQuery = z.infer<
+  typeof getMessagesQuerySchema
+>;
+
+
+export const messageParamsSchema = chatParamsSchema.extend({
+  messageId: z
+    .string()
+    .regex(/^[a-zA-Z0-9]{20}$/, "Invalid message ID"),
+});
+
+export const readMessageSchema = z
+  .object({
+    userId: z.uuid().transform((id) => id.toLowerCase()),
+  })
+  .strict();
+
+export type MessageParams = z.infer<
+  typeof messageParamsSchema
+>;
+
+export type ReadMessageInput = z.infer<
+  typeof readMessageSchema
+>;

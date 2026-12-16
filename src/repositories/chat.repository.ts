@@ -92,3 +92,20 @@ export async function checkChatAccess(
 
   return access;
 }
+
+export async function chatExists(
+  chatId: string
+): Promise<boolean> {
+  const result = await pool.query<{
+    exists: boolean;
+  }>(
+    `SELECT EXISTS (
+      SELECT 1
+      FROM chats
+      WHERE id = $1
+    ) AS exists`,
+    [chatId]
+  );
+
+  return result.rows[0]?.exists ?? false;
+}

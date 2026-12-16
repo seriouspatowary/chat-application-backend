@@ -5,6 +5,27 @@ import { insertMessage } from "../repositories/message.repository.js";
 import type { MessageResponse } from "../types/message.types.js";
 
 import type { SendMessageInput } from "../validations/message.validation.js";
+import { chatExists } from "../repositories/chat.repository.js";
+import { findMessages } from "../repositories/message.repository.js";
+import { AppError } from "../utils/AppError.js";
+
+import type {
+  GetMessagesResult,
+} from "../types/message.types.js";
+
+import type {
+  GetMessagesQuery,
+} from "../validations/message.validation.js";
+
+import { markMessageAsRead } from "../repositories/message.repository.js";
+
+import type {
+  ReadReceiptResponse,
+} from "../types/message.types.js";
+
+import type {
+  ReadMessageInput,
+} from "../validations/message.validation.js";
 
 export async function sendMessage(
   chatId: string,
@@ -15,4 +36,37 @@ export async function sendMessage(
   await ensureChatMembership(chatId, senderId);
 
   return insertMessage(chatId, senderId, text);
+}
+
+export async function getMessages(
+  chatId: string,
+  input: GetMessagesQuery
+): Promise<GetMessagesResult> {
+  const exists = await chatExists(chatId);
+
+  if (!exists) {
+    throw new AppError("Chat not found", 404);
+  }
+
+  return findMessages(
+    chatId,
+    input.limit,
+    input.cursor
+  );
+}
+
+export async function readMessage(
+  chatId: string,
+  messageId: string,
+  input: ReadMessageInput
+): Promise<ReadReceiptResponse> {
+  const { userId } = input;
+
+  await ensureChatMembership(chatId, userId);
+
+  return markMessageAsRead(
+    chatId,
+    messageId,
+    userId
+  );
 }

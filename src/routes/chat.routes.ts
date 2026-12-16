@@ -1,7 +1,11 @@
 import { Router } from "express";
 
 import { createChatController } from "../controllers/chat.controller.js";
-import { sendMessageController } from "../controllers/message.controller.js";
+
+import {
+  sendMessageController,
+  getMessagesController,
+} from "../controllers/message.controller.js";
 
 import { validate } from "../middlewares/validate.middleware.js";
 
@@ -10,6 +14,13 @@ import { createChatSchema } from "../validations/chat.validation.js";
 import {
   chatParamsSchema,
   sendMessageSchema,
+  getMessagesQuerySchema,
+} from "../validations/message.validation.js";
+import { readMessageController } from "../controllers/message.controller.js";
+
+import {
+  messageParamsSchema,
+  readMessageSchema,
 } from "../validations/message.validation.js";
 
 const router:Router = Router();
@@ -27,6 +38,24 @@ router.post(
     body: sendMessageSchema,
   }),
   sendMessageController
+);
+
+router.get(
+  "/:chatId/messages",
+  validate({
+    params: chatParamsSchema,
+    query: getMessagesQuerySchema,
+  }),
+  getMessagesController
+);
+
+router.post(
+  "/:chatId/message/:messageId/read",
+  validate({
+    params: messageParamsSchema,
+    body: readMessageSchema,
+  }),
+  readMessageController
 );
 
 export default router;

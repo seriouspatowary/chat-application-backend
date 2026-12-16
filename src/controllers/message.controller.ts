@@ -12,6 +12,20 @@ import type {
   SendMessageInput,
 } from "../validations/message.validation.js";
 
+import { getMessages } from "../services/message.service.js";
+
+import type {
+  GetMessagesQuery,
+} from "../validations/message.validation.js";
+
+import { readMessage } from "../services/message.service.js";
+
+import type {
+  MessageParams,
+  ReadMessageInput,
+} from "../validations/message.validation.js";
+
+
 export async function sendMessageController(
   _req: Request,
   res: Response,
@@ -31,6 +45,64 @@ export async function sendMessageController(
       201,
       "Message sent successfully",
       message
+    );
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+
+export async function getMessagesController(
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { chatId } = res.locals.validated
+      .params as ChatParams;
+
+    const query = res.locals.validated
+      .query as GetMessagesQuery;
+
+    const result = await getMessages(chatId, query);
+
+    sendResponse(
+      res,
+      200,
+      "Messages fetched successfully",
+      result.messages,
+      result.pagination
+    );
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export async function readMessageController(
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { chatId, messageId } = res.locals.validated
+      .params as MessageParams;
+
+    const input = res.locals.validated
+      .body as ReadMessageInput;
+
+    const result = await readMessage(
+      chatId,
+      messageId,
+      input
+    );
+
+    sendResponse(
+      res,
+      200,
+      result.alreadyRead
+        ? "Message already marked as read"
+        : "Message marked as read successfully",
+      result
     );
   } catch (error: unknown) {
     next(error);
