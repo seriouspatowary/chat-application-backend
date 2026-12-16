@@ -1,0 +1,16 @@
+export interface ChatRow {
+  id: string;
+  type: "direct" | "group";
+  name: string | null;
+  direct_chat_key: string | null;
+  created_at: Date;
+}
+
+export interface UserIdRow {
+  id: string;
+}
+
+export interface CreateChatResult {
+  chatId: string;
+  created: boolean;
+}
