@@ -180,3 +180,64 @@ export async function insertGroupMembers(
     [chatId, userIds, roles]
   );
 }
+
+
+export async function findChatForUpdate(
+  client: PoolClient,
+  chatId: string
+): Promise<ChatRow | null> {
+  const result = await client.query<ChatRow>(
+    `SELECT *
+     FROM chats
+     WHERE id = $1
+     FOR UPDATE`,
+    [chatId]
+  );
+
+  return result.rows[0] ?? null;
+}
+
+
+export async function findGroupMembers(
+  client: PoolClient,
+  chatId: string
+): Promise<GroupMember[]> {
+  const result = await client.query<GroupMember>(
+    `SELECT
+       user_id AS "userId",
+       role
+     FROM chat_members
+     WHERE chat_id = $1
+     ORDER BY joined_at ASC, user_id ASC`,
+    [chatId]
+  );
+
+  return result.rows;
+}
+
+
+export async function deleteGroupMember(
+  client: PoolClient,
+  chatId: string,
+  userId: string
+): Promise<void> {
+  await client.query(
+    `DELETE FROM chat_members
+     WHERE chat_id = $1
+     AND user_id = $2`,
+    [chatId, userId]
+  );
+}
+
+export async function updateGroupName(
+  client: PoolClient,
+  chatId: string,
+  name: string
+): Promise<void> {
+  await client.query(
+    `UPDATE chats
+     SET name = $2
+     WHERE id = $1`,
+    [chatId, name]
+  );
+}

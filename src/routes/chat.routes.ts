@@ -28,6 +28,18 @@ import { lastSeenSchema } from "../validations/message.validation.js";
 import { createGroupController } from "../controllers/chat.controller.js";
 
 import { createGroupSchema } from "../validations/chat.validation.js";
+import {
+  addGroupMembersController,
+  removeGroupMemberController,
+  renameGroupController,
+} from "../controllers/group.controller.js";
+
+import {
+  addGroupMembersSchema,
+  removeGroupMemberParamsSchema,
+  removeGroupMemberSchema,
+  renameGroupSchema,
+} from "../validations/chat.validation.js";
 
 
 const router:Router = Router();
@@ -81,6 +93,33 @@ router.post(
     body: createGroupSchema,
   }),
   createGroupController
+);
+
+router.post(
+  "/:chatId/members",
+  validate({
+    params: chatParamsSchema,
+    body: addGroupMembersSchema,
+  }),
+  addGroupMembersController
+);
+
+router.delete(
+  "/:chatId/members/:userId",
+  validate({
+    params: removeGroupMemberParamsSchema,
+    body: removeGroupMemberSchema,
+  }),
+  removeGroupMemberController
+);
+
+router.patch(
+  "/:chatId/group",
+  validate({
+    params: chatParamsSchema,
+    body: renameGroupSchema,
+  }),
+  renameGroupController
 );
 
 export default router;
