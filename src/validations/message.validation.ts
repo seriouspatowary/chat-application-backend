@@ -77,3 +77,28 @@ export const lastSeenSchema = z
 export type LastSeenInput = z.infer<
   typeof lastSeenSchema
 >;
+
+export const editMessageSchema = z
+  .object({
+    senderId: z.uuid().transform((id) => id.toLowerCase()),
+    text: z
+      .string()
+      .trim()
+      .min(1, "Message cannot be empty")
+      .max(5000, "Message cannot exceed 5000 characters"),
+  })
+  .strict();
+
+export const deleteMessageSchema = z
+  .object({
+    senderId: z.uuid().transform((id) => id.toLowerCase()),
+  })
+  .strict();
+
+export type EditMessageInput = z.infer<
+  typeof editMessageSchema
+>;
+
+export type DeleteMessageInput = z.infer<
+  typeof deleteMessageSchema
+>;

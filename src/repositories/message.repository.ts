@@ -27,6 +27,10 @@ import type {
   LastSeenResponse,
 } from "../types/message.types.js";
 
+import type {
+  DeleteMessageResult,
+} from "../types/message.types.js";
+
 export function getMessagesCollection(chatId: string) {
   return firestore
     .collection("chats")
@@ -47,28 +51,21 @@ export async function insertMessage(
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: null,
     isDeleted: false,
+    deletedAt: null,
   });
 
-  const message: MessageDocument = {
-    senderId,
-    text,
-    createdAt: writeResult.writeTime,
-    updatedAt: null,
-    isDeleted: false,
-  };
-
-  return {
-    messageId: messageRef.id,
+  return mapMessageResponse(
     chatId,
-    senderId: message.senderId,
-    text: message.text,
-    createdAt: message.createdAt.toDate().toISOString(),
-    updatedAt:
-      message.updatedAt instanceof Timestamp
-        ? message.updatedAt.toDate().toISOString()
-        : null,
-    isDeleted: message.isDeleted,
-  };
+    messageRef.id,
+    {
+      senderId,
+      text,
+      createdAt: writeResult.writeTime,
+      updatedAt: null,
+      isDeleted: false,
+      deletedAt: null,
+    }
+  );
 }
 
 
@@ -309,6 +306,152 @@ export async function updateLastSeen(
         .toISOString(),
       updatedAt: updatedAt.toDate().toISOString(),
       updated: true,
+    };
+  });
+}
+
+
+function mapMessageResponse(
+  chatId: string,
+  messageId: string,
+  message: MessageDocument
+): MessageResponse {
+  return {
+    chatId,
+    messageId,
+    senderId: message.senderId,
+    text: message.isDeleted ? "" : message.text,
+    createdAt: message.createdAt.toDate().toISOString(),
+    updatedAt: message.updatedAt
+      ? message.updatedAt.toDate().toISOString()
+      : null,
+    isDeleted: message.isDeleted,
+    deletedAt: message.deletedAt
+      ? message.deletedAt.toDate().toISOString()
+      : null,
+  };
+}
+
+
+function ensureMessageOwnership(
+  message: MessageDocument,
+  senderId: string
+): void {
+  if (message.senderId !== senderId) {
+    throw new AppError(
+      "Only the original sender can modify this message",
+      403
+    );
+  }
+}
+
+export async function editMessage(
+  chatId: string,
+  messageId: string,
+  senderId: string,
+  text: string
+): Promise<MessageResponse> {
+  const messageRef = getMessagesCollection(chatId)
+    .doc(messageId);
+
+  return firestore.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(messageRef);
+
+    if (!snapshot.exists) {
+      throw new AppError("Message not found", 404);
+    }
+
+    const message = snapshot.data() as MessageDocument;
+
+    ensureMessageOwnership(message, senderId);
+
+    if (message.isDeleted) {
+      throw new AppError(
+        "Deleted messages cannot be edited",
+        400
+      );
+    }
+
+    if (message.text === text) {
+      return mapMessageResponse(
+        chatId,
+        messageId,
+        message
+      );
+    }
+
+    const updatedAt = Timestamp.now();
+
+    transaction.update(messageRef, {
+      text,
+      updatedAt,
+    });
+
+    return mapMessageResponse(
+      chatId,
+      messageId,
+      {
+        ...message,
+        text,
+        updatedAt,
+      }
+    );
+  });
+}
+
+
+export async function deleteMessage(
+  chatId: string,
+  messageId: string,
+  senderId: string
+): Promise<DeleteMessageResult> {
+  const messageRef = getMessagesCollection(chatId)
+    .doc(messageId);
+
+  return firestore.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(messageRef);
+
+    if (!snapshot.exists) {
+      throw new AppError("Message not found", 404);
+    }
+
+    const message = snapshot.data() as MessageDocument;
+
+    ensureMessageOwnership(message, senderId);
+
+    if (message.isDeleted) {
+      const deletedAt = message.deletedAt;
+
+      if (!deletedAt) {
+        throw new AppError(
+          "Message deletion timestamp is missing",
+          500
+        );
+      }
+
+      return {
+        chatId,
+        messageId,
+        isDeleted: true,
+        deletedAt: deletedAt.toDate().toISOString(),
+        alreadyDeleted: true,
+      };
+    }
+
+    const deletedAt = Timestamp.now();
+
+    transaction.update(messageRef, {
+      text: "",
+      isDeleted: true,
+      deletedAt,
+    });
+
+    return {
+      chatId,
+      messageId,
+      isDeleted: true,
+      deletedAt: deletedAt.toDate().toISOString(),
+      alreadyDeleted: false,
     };
   });
 }

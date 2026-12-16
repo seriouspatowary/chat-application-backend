@@ -12,7 +12,10 @@ export interface MessageDocument {
   createdAt: Timestamp;
   updatedAt: Timestamp | null;
   isDeleted: boolean;
+  deletedAt?: Timestamp | null;
 }
+
+
 
 export interface MessageResponse {
   messageId: string;
@@ -22,8 +25,8 @@ export interface MessageResponse {
   createdAt: string;
   updatedAt: string | null;
   isDeleted: boolean;
+  deletedAt?: string | null;
 }
-
 export interface ChatAccessRow {
   chat_exists: boolean;
   is_member: boolean;
@@ -57,4 +60,12 @@ export interface LastSeenResponse {
   messageCreatedAt: string;
   updatedAt: string;
   updated: boolean;
+}
+
+export interface DeleteMessageResult {
+  chatId: string;
+  messageId: string;
+  isDeleted: boolean;
+  deletedAt: string;
+  alreadyDeleted: boolean;
 }

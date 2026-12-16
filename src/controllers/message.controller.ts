@@ -30,6 +30,16 @@ import type {
   LastSeenInput,
 } from "../validations/message.validation.js";
 
+import {
+  updateMessage,
+  removeMessage,
+} from "../services/message.service.js";
+
+import type {
+  EditMessageInput,
+  DeleteMessageInput,
+} from "../validations/message.validation.js";
+
 export async function sendMessageController(
   _req: Request,
   res: Response,
@@ -134,6 +144,66 @@ export async function lastSeenController(
       result.updated
         ? "Last seen updated successfully"
         : "Last seen is already up to date",
+      result
+    );
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export async function editMessageController(
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { chatId, messageId } = res.locals.validated
+      .params as MessageParams;
+
+    const input = res.locals.validated
+      .body as EditMessageInput;
+
+    const result = await updateMessage(
+      chatId,
+      messageId,
+      input
+    );
+
+    sendResponse(
+      res,
+      200,
+      "Message updated successfully",
+      result
+    );
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export async function deleteMessageController(
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { chatId, messageId } = res.locals.validated
+      .params as MessageParams;
+
+    const input = res.locals.validated
+      .body as DeleteMessageInput;
+
+    const result = await removeMessage(
+      chatId,
+      messageId,
+      input
+    );
+
+    sendResponse(
+      res,
+      200,
+      result.alreadyDeleted
+        ? "Message already deleted"
+        : "Message deleted successfully",
       result
     );
   } catch (error: unknown) {

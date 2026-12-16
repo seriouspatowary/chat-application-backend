@@ -40,7 +40,15 @@ import {
   removeGroupMemberSchema,
   renameGroupSchema,
 } from "../validations/chat.validation.js";
+import {
+  editMessageController,
+  deleteMessageController,
+} from "../controllers/message.controller.js";
 
+import {
+  editMessageSchema,
+  deleteMessageSchema,
+} from "../validations/message.validation.js";
 
 const router:Router = Router();
 
@@ -120,6 +128,24 @@ router.patch(
     body: renameGroupSchema,
   }),
   renameGroupController
+);
+
+router.patch(
+  "/:chatId/message/:messageId",
+  validate({
+    params: messageParamsSchema,
+    body: editMessageSchema,
+  }),
+  editMessageController
+);
+
+router.delete(
+  "/:chatId/message/:messageId",
+  validate({
+    params: messageParamsSchema,
+    body: deleteMessageSchema,
+  }),
+  deleteMessageController
 );
 
 export default router;

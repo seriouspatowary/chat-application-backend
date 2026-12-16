@@ -37,6 +37,20 @@ import type {
   LastSeenInput,
 } from "../validations/message.validation.js";
 
+import {
+  editMessage,
+  deleteMessage,
+} from "../repositories/message.repository.js";
+
+import type {
+  DeleteMessageResult,
+} from "../types/message.types.js";
+
+import type {
+  EditMessageInput,
+  DeleteMessageInput,
+} from "../validations/message.validation.js";
+
 export async function sendMessage(
   chatId: string,
   input: SendMessageInput
@@ -93,5 +107,39 @@ export async function setLastSeen(
     chatId,
     userId,
     messageId
+  );
+}
+
+
+export async function updateMessage(
+  chatId: string,
+  messageId: string,
+  input: EditMessageInput
+): Promise<MessageResponse> {
+  const { senderId, text } = input;
+
+  await ensureChatMembership(chatId, senderId);
+
+  return editMessage(
+    chatId,
+    messageId,
+    senderId,
+    text
+  );
+}
+
+export async function removeMessage(
+  chatId: string,
+  messageId: string,
+  input: DeleteMessageInput
+): Promise<DeleteMessageResult> {
+  const { senderId } = input;
+
+  await ensureChatMembership(chatId, senderId);
+
+  return deleteMessage(
+    chatId,
+    messageId,
+    senderId
   );
 }
