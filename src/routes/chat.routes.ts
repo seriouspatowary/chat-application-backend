@@ -25,6 +25,10 @@ import {
 
 import { lastSeenController } from "../controllers/message.controller.js";
 import { lastSeenSchema } from "../validations/message.validation.js";
+import { createGroupController } from "../controllers/chat.controller.js";
+
+import { createGroupSchema } from "../validations/chat.validation.js";
+
 
 const router:Router = Router();
 
@@ -69,6 +73,14 @@ router.post(
     body: lastSeenSchema,
   }),
   lastSeenController
+);
+
+router.post(
+  "/group/create",
+  validate({
+    body: createGroupSchema,
+  }),
+  createGroupController
 );
 
 export default router;

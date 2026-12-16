@@ -11,6 +11,12 @@ import type {
   CreateChatInput,
 } from "../validations/chat.validation.js";
 
+import { createGroupChat } from "../services/chat.service.js";
+
+import type {
+  CreateGroupInput,
+} from "../validations/chat.validation.js";
+
 export async function createChatController(
   _req: Request,
   res: Response,
@@ -31,6 +37,28 @@ export async function createChatController(
       {
         chatId: result.chatId,
       }
+    );
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export async function createGroupController(
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const input = res.locals.validated
+      .body as CreateGroupInput;
+
+    const result = await createGroupChat(input);
+
+    sendResponse(
+      res,
+      201,
+      "Group chat created successfully",
+      result
     );
   } catch (error: unknown) {
     next(error);

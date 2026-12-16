@@ -30,3 +30,20 @@ export interface UserChatResponse {
   createdAt: string;
   memberIds: string[];
 }
+
+
+export type ChatMemberRole = "admin" | "member";
+
+export interface GroupMember {
+  userId: string;
+  role: ChatMemberRole;
+}
+
+export interface CreateGroupResult {
+  chatId: string;
+  name: string;
+  type: "group";
+  createdBy: string;
+  createdAt: string;
+  members: GroupMember[];
+}

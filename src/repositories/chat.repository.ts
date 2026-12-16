@@ -6,6 +6,8 @@ import type {
 import type { ChatAccessRow } from "../types/message.types.js";
 import { pool } from "../config/database.js";
 import type { UserChatRow } from "../types/chat.types.js";
+import type { GroupMember } from "../types/chat.types.js";
+
 
 
 export async function findUsersByIds(
@@ -137,4 +139,44 @@ export async function findChatsByUserId(
   );
 
   return result.rows;
+}
+
+export async function insertGroupChat(
+  client: PoolClient,
+  name: string
+): Promise<ChatRow> {
+  const result = await client.query<ChatRow>(
+    `INSERT INTO chats (type, name)
+     VALUES ('group', $1)
+     RETURNING *`,
+    [name]
+  );
+
+  const chat = result.rows[0];
+
+  if (!chat) {
+    throw new Error("Unable to create group chat");
+  }
+
+  return chat;
+}
+
+
+export async function insertGroupMembers(
+  client: PoolClient,
+  chatId: string,
+  members: GroupMember[]
+): Promise<void> {
+  const userIds = members.map((member) => member.userId);
+  const roles = members.map((member) => member.role);
+
+  await client.query(
+    `INSERT INTO chat_members (chat_id, user_id, role)
+     SELECT $1::uuid, user_id, role
+     FROM unnest(
+       $2::uuid[],
+       $3::varchar[]
+     ) AS members(user_id, role)`,
+    [chatId, userIds, roles]
+  );
 }

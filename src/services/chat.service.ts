@@ -16,6 +16,20 @@ import type {
 import type {
   CreateChatInput,
 } from "../validations/chat.validation.js";
+import {
+  insertGroupChat,
+  insertGroupMembers,
+} from "../repositories/chat.repository.js";
+
+import type {
+  GroupMember,
+  CreateGroupResult,
+} from "../types/chat.types.js";
+
+import type {
+  CreateGroupInput,
+} from "../validations/chat.validation.js";
+
 
 export async function createOrGetChat(
   input: CreateChatInput
@@ -112,5 +126,70 @@ export async function ensureChatMembership(
       "User is not a member of this chat",
       403
     );
+  }
+}
+
+
+
+export async function createGroupChat(
+  input: CreateGroupInput
+): Promise<CreateGroupResult> {
+  const { name, createdBy, memberIds } = input;
+
+  const userIds = [createdBy, ...memberIds].sort();
+
+  const members: GroupMember[] = [
+    {
+      userId: createdBy,
+      role: "admin",
+    },
+    ...memberIds.map(
+      (userId): GroupMember => ({
+        userId,
+        role: "member",
+      })
+    ),
+  ];
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const users = await findUsersByIds(
+      client,
+      userIds
+    );
+
+    if (users.length !== userIds.length) {
+      throw new AppError(
+        "One or more users do not exist",
+        404
+      );
+    }
+
+    const chat = await insertGroupChat(client, name);
+
+    await insertGroupMembers(
+      client,
+      chat.id,
+      members
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      chatId: chat.id,
+      name,
+      type: "group",
+      createdBy,
+      createdAt: chat.created_at.toISOString(),
+      members,
+    };
+  } catch (error: unknown) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
   }
 }
