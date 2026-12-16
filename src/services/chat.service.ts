@@ -6,6 +6,7 @@ import {
   insertDirectChat,
   findDirectChatByKey,
   insertChatMembers,
+  checkChatAccess,
 } from "../repositories/chat.repository.js";
 
 import type {
@@ -93,5 +94,23 @@ export async function createOrGetChat(
     throw error;
   } finally {
     client.release();
+  }
+}
+
+export async function ensureChatMembership(
+  chatId: string,
+  userId: string
+): Promise<void> {
+  const access = await checkChatAccess(chatId, userId);
+
+  if (!access.chat_exists) {
+    throw new AppError("Chat not found", 404);
+  }
+
+  if (!access.is_member) {
+    throw new AppError(
+      "User is not a member of this chat",
+      403
+    );
   }
 }

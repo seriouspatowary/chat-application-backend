@@ -3,6 +3,8 @@ import type {
   ChatRow,
   UserIdRow,
 } from "../types/chat.types.js";
+import type { ChatAccessRow } from "../types/message.types.js";
+import { pool } from "../config/database.js";
 
 export async function findUsersByIds(
   client: PoolClient,
@@ -59,4 +61,34 @@ export async function insertChatMembers(
      FROM unnest($2::uuid[]) AS members(user_id)`,
     [chatId, userIds]
   );
+}
+
+
+export async function checkChatAccess(
+  chatId: string,
+  userId: string
+): Promise<ChatAccessRow> {
+  const result = await pool.query<ChatAccessRow>(
+    `SELECT
+      EXISTS (
+        SELECT 1
+        FROM chats
+        WHERE id = $1
+      ) AS chat_exists,
+      EXISTS (
+        SELECT 1
+        FROM chat_members
+        WHERE chat_id = $1
+        AND user_id = $2
+      ) AS is_member`,
+    [chatId, userId]
+  );
+
+  const access = result.rows[0];
+
+  if (!access) {
+    throw new Error("Unable to verify chat access");
+  }
+
+  return access;
 }
