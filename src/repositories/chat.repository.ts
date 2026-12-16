@@ -5,6 +5,8 @@ import type {
 } from "../types/chat.types.js";
 import type { ChatAccessRow } from "../types/message.types.js";
 import { pool } from "../config/database.js";
+import type { UserChatRow } from "../types/chat.types.js";
+
 
 export async function findUsersByIds(
   client: PoolClient,
@@ -108,4 +110,31 @@ export async function chatExists(
   );
 
   return result.rows[0]?.exists ?? false;
+}
+
+export async function findChatsByUserId(
+  userId: string
+): Promise<UserChatRow[]> {
+  const result = await pool.query<UserChatRow>(
+    `SELECT
+      c.id,
+      c.type,
+      c.name,
+      c.created_at,
+      ARRAY_AGG(cm.user_id ORDER BY cm.user_id) AS member_ids
+    FROM chats c
+    INNER JOIN chat_members cm
+      ON c.id = cm.chat_id
+    WHERE EXISTS (
+      SELECT 1
+      FROM chat_members membership
+      WHERE membership.chat_id = c.id
+      AND membership.user_id = $1
+    )
+    GROUP BY c.id, c.type, c.name, c.created_at
+    ORDER BY c.created_at DESC, c.id DESC`,
+    [userId]
+  );
+
+  return result.rows;
 }

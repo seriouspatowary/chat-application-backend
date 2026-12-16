@@ -22,6 +22,11 @@ import type {
   ReadReceiptResponse,
 } from "../types/message.types.js";
 
+import type {
+  LastSeenDocument,
+  LastSeenResponse,
+} from "../types/message.types.js";
+
 export function getMessagesCollection(chatId: string) {
   return firestore
     .collection("chats")
@@ -193,6 +198,117 @@ export async function markMessageAsRead(
       userId,
       readAt: readAt.toDate().toISOString(),
       alreadyRead: false,
+    };
+  });
+}
+
+
+function isNewerMessage(
+  incomingTimestamp: Timestamp,
+  incomingMessageId: string,
+  currentTimestamp: Timestamp,
+  currentMessageId: string
+): boolean {
+  if (
+    incomingTimestamp.seconds !== currentTimestamp.seconds
+  ) {
+    return (
+      incomingTimestamp.seconds > currentTimestamp.seconds
+    );
+  }
+
+  if (
+    incomingTimestamp.nanoseconds !==
+    currentTimestamp.nanoseconds
+  ) {
+    return (
+      incomingTimestamp.nanoseconds >
+      currentTimestamp.nanoseconds
+    );
+  }
+
+  return incomingMessageId > currentMessageId;
+}
+
+
+export async function updateLastSeen(
+  chatId: string,
+  userId: string,
+  messageId: string
+): Promise<LastSeenResponse> {
+  const messageRef = getMessagesCollection(chatId)
+    .doc(messageId);
+
+  const lastSeenRef = firestore
+    .collection("chats")
+    .doc(chatId)
+    .collection("lastSeen")
+    .doc(userId);
+
+  return firestore.runTransaction(async (transaction) => {
+    const messageSnapshot = await transaction.get(messageRef);
+
+    if (!messageSnapshot.exists) {
+      throw new AppError("Message not found", 404);
+    }
+
+    const message =
+      messageSnapshot.data() as MessageDocument;
+
+    if (message.isDeleted) {
+      throw new AppError("Message has been deleted", 400);
+    }
+
+    const lastSeenSnapshot =
+      await transaction.get(lastSeenRef);
+
+    if (lastSeenSnapshot.exists) {
+      const current =
+        lastSeenSnapshot.data() as LastSeenDocument;
+
+      const isNewer = isNewerMessage(
+        message.createdAt,
+        messageId,
+        current.messageCreatedAt,
+        current.messageId
+      );
+
+      if (!isNewer) {
+        return {
+          chatId,
+          userId,
+          messageId: current.messageId,
+          messageCreatedAt: current.messageCreatedAt
+            .toDate()
+            .toISOString(),
+          updatedAt: current.updatedAt
+            .toDate()
+            .toISOString(),
+          updated: false,
+        };
+      }
+    }
+
+    const updatedAt = Timestamp.now();
+
+    const lastSeen: LastSeenDocument = {
+      userId,
+      messageId,
+      messageCreatedAt: message.createdAt,
+      updatedAt,
+    };
+
+    transaction.set(lastSeenRef, lastSeen);
+
+    return {
+      chatId,
+      userId,
+      messageId,
+      messageCreatedAt: message.createdAt
+        .toDate()
+        .toISOString(),
+      updatedAt: updatedAt.toDate().toISOString(),
+      updated: true,
     };
   });
 }

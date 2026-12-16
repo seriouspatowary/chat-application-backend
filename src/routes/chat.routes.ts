@@ -23,6 +23,9 @@ import {
   readMessageSchema,
 } from "../validations/message.validation.js";
 
+import { lastSeenController } from "../controllers/message.controller.js";
+import { lastSeenSchema } from "../validations/message.validation.js";
+
 const router:Router = Router();
 
 router.post(
@@ -56,6 +59,16 @@ router.post(
     body: readMessageSchema,
   }),
   readMessageController
+);
+
+
+router.post(
+  "/:chatId/lastseen",
+  validate({
+    params: chatParamsSchema,
+    body: lastSeenSchema,
+  }),
+  lastSeenController
 );
 
 export default router;

@@ -14,3 +14,19 @@ export interface CreateChatResult {
   chatId: string;
   created: boolean;
 }
+
+export interface UserChatRow {
+  id: string;
+  type: "direct" | "group";
+  name: string | null;
+  created_at: Date;
+  member_ids: string[];
+}
+
+export interface UserChatResponse {
+  chatId: string;
+  type: "direct" | "group";
+  name: string | null;
+  createdAt: string;
+  memberIds: string[];
+}

@@ -24,7 +24,11 @@ import type {
   MessageParams,
   ReadMessageInput,
 } from "../validations/message.validation.js";
+import { setLastSeen } from "../services/message.service.js";
 
+import type {
+  LastSeenInput,
+} from "../validations/message.validation.js";
 
 export async function sendMessageController(
   _req: Request,
@@ -102,6 +106,34 @@ export async function readMessageController(
       result.alreadyRead
         ? "Message already marked as read"
         : "Message marked as read successfully",
+      result
+    );
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+
+export async function lastSeenController(
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { chatId } = res.locals.validated
+      .params as ChatParams;
+
+    const input = res.locals.validated
+      .body as LastSeenInput;
+
+    const result = await setLastSeen(chatId, input);
+
+    sendResponse(
+      res,
+      200,
+      result.updated
+        ? "Last seen updated successfully"
+        : "Last seen is already up to date",
       result
     );
   } catch (error: unknown) {

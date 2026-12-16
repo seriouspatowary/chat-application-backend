@@ -27,6 +27,16 @@ import type {
   ReadMessageInput,
 } from "../validations/message.validation.js";
 
+import { updateLastSeen } from "../repositories/message.repository.js";
+
+import type {
+  LastSeenResponse,
+} from "../types/message.types.js";
+
+import type {
+  LastSeenInput,
+} from "../validations/message.validation.js";
+
 export async function sendMessage(
   chatId: string,
   input: SendMessageInput
@@ -68,5 +78,20 @@ export async function readMessage(
     chatId,
     messageId,
     userId
+  );
+}
+
+export async function setLastSeen(
+  chatId: string,
+  input: LastSeenInput
+): Promise<LastSeenResponse> {
+  const { userId, messageId } = input;
+
+  await ensureChatMembership(chatId, userId);
+
+  return updateLastSeen(
+    chatId,
+    userId,
+    messageId
   );
 }

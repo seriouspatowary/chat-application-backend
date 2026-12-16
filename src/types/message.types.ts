@@ -42,3 +42,19 @@ export interface ReadReceiptResponse {
   readAt: string;
   alreadyRead: boolean;
 }
+
+export interface LastSeenDocument {
+  userId: string;
+  messageId: string;
+  messageCreatedAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface LastSeenResponse {
+  chatId: string;
+  userId: string;
+  messageId: string;
+  messageCreatedAt: string;
+  updatedAt: string;
+  updated: boolean;
+}

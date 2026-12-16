@@ -64,3 +64,16 @@ export type MessageParams = z.infer<
 export type ReadMessageInput = z.infer<
   typeof readMessageSchema
 >;
+
+export const lastSeenSchema = z
+  .object({
+    userId: z.uuid().transform((id) => id.toLowerCase()),
+    messageId: z
+      .string()
+      .regex(/^[a-zA-Z0-9]{20}$/, "Invalid message ID"),
+  })
+  .strict();
+
+export type LastSeenInput = z.infer<
+  typeof lastSeenSchema
+>;
